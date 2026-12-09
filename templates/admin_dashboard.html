@@ -17,6 +17,7 @@
     </div>
     <div class="action-group">
       <a href="{{ url_for('admin.create_question') }}" class="btn btn-primary">+ Add Question</a>
+      <a href="{{ url_for('admin.bulk_import') }}" class="btn btn-secondary">Bulk Import</a>
       <form method="POST" action="{{ url_for('admin.logout') }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
         <button type="submit" class="btn btn-outline-danger">Logout</button>

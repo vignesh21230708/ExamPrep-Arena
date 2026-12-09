@@ -1,9 +1,24 @@
 """Protected Admin Question Management routes."""
 
+import hmac
+import secrets
 import sqlite3
+import time
 from urllib.parse import urlparse
 
-from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, session, url_for
+from flask import (
+    Blueprint,
+    Response,
+    abort,
+    current_app,
+    flash,
+    jsonify,
+    redirect,
+    render_template,
+    request,
+    session,
+    url_for,
+)
 
 from config import CATEGORIES, DIFFICULTIES, SECTIONS
 from database.db import (
@@ -15,6 +30,14 @@ from database.db import (
     revoke_admin_session,
     search_questions_admin,
     update_question_record,
+)
+from utils.bulk_import import (
+    SUPPORTED_IMPORT_FIELDS,
+    build_blank_csv_template,
+    build_blank_json_template,
+    commit_bulk_import,
+    parse_import_payload,
+    preview_bulk_import,
 )
 from utils.security import (
     admin_required,
@@ -244,4 +267,107 @@ def delete_question(question_id: int):
     if not deleted:
         abort(404)
     flash("Question deleted.", "success")
+    return redirect(url_for("admin.dashboard"))
+
+
+def _get_pending_imports_store() -> dict:
+    """Return in-memory staged import store and prune expired entries (>30 min)."""
+    store = current_app.extensions.setdefault("pending_imports", {})
+    now = time.monotonic()
+    expired = [k for k, v in store.items() if now - v.get("created_at", 0) > 1800]
+    for k in expired:
+        store.pop(k, None)
+    return store
+
+
+@admin_bp.route("/questions/import/template")
+@admin_required
+def download_import_template():
+    """Download a blank JSON or CSV template using only schema-supported fields."""
+    fmt = request.args.get("format", "json").strip().lower()
+    if fmt == "csv":
+        return Response(
+            build_blank_csv_template(),
+            mimetype="text/csv; charset=utf-8",
+            headers={"Content-Disposition": "attachment; filename=examprep_import_template.csv"},
+        )
+    if fmt == "json":
+        return Response(
+            build_blank_json_template(),
+            mimetype="application/json; charset=utf-8",
+            headers={"Content-Disposition": "attachment; filename=examprep_import_template.json"},
+        )
+    return jsonify({"error": "Template format must be 'json' or 'csv'."}), 400
+
+
+@admin_bp.route("/questions/import", methods=["GET", "POST"])
+@admin_required
+def bulk_import():
+    """Upload, parse, and preview/validate JSON or CSV questions before confirmation."""
+    error = None
+    preview = None
+    batch_id = None
+    uploaded_filename = ""
+
+    if request.method == "POST":
+        uploaded = request.files.get("import_file")
+        if not uploaded or not uploaded.filename:
+            error = "Please select a .json or .csv file to preview."
+        else:
+            uploaded_filename = uploaded.filename
+            try:
+                raw_bytes = uploaded.read()
+                rows = parse_import_payload(uploaded_filename, raw_bytes)
+                preview = preview_bulk_import(get_db(), rows)
+                if preview["can_confirm"]:
+                    batch_id = secrets.token_urlsafe(24)
+                    _get_pending_imports_store()[batch_id] = {
+                        "username": str(session.get("admin_username", "")),
+                        "records": preview["valid_records"],
+                        "created_at": time.monotonic(),
+                    }
+            except ValueError as exc:
+                error = str(exc)
+
+    return render_template(
+        "admin_import.html",
+        supported_fields=SUPPORTED_IMPORT_FIELDS,
+        error=error,
+        preview=preview,
+        batch_id=batch_id,
+        uploaded_filename=uploaded_filename,
+    )
+
+
+@admin_bp.route("/questions/import/confirm", methods=["POST"])
+@admin_required
+def confirm_bulk_import():
+    """Write validated staged questions to the database only after explicit confirmation."""
+    batch_id = request.form.get("batch_id", "").strip()
+    store = _get_pending_imports_store()
+    staged = store.get(batch_id)
+    current_user = str(session.get("admin_username", ""))
+
+    if not staged or not hmac.compare_digest(str(staged.get("username", "")), current_user):
+        flash("Import preview expired or invalid. Please upload and preview the file again.", "error")
+        return redirect(url_for("admin.bulk_import"))
+
+    try:
+        inserted_count = commit_bulk_import(get_db(), staged["records"])
+    except (ValueError, sqlite3.IntegrityError) as exc:
+        store.pop(batch_id, None)
+        return render_template(
+            "admin_import.html",
+            supported_fields=SUPPORTED_IMPORT_FIELDS,
+            error=f"Import aborted: {exc}",
+            preview=None,
+            batch_id=None,
+            uploaded_filename="",
+        ), 400
+
+    store.pop(batch_id, None)
+    flash(
+        f"Successfully imported {inserted_count} question(s). All imported PYQs remain unverified (is_verified_pyq = 0).",
+        "success",
+    )
     return redirect(url_for("admin.dashboard"))

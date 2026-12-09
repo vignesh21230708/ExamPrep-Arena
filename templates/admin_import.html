@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% block title %}Bulk Question Import — ExamPrep Arena Admin{% endblock %}
+
+{% block content %}
+<section
+  class="page-banner"
+  id="adminProtectedRoot"
+  data-admin-protected="1"
+  data-login-url="{{ url_for('admin.login') }}"
+  data-session-check-url="{{ url_for('admin.session_status') }}"
+>
+  <div class="container banner-flex">
+    <div>
+      <span class="feature-badge badge-mock">Admin Bulk Import</span>
+      <h1>Bulk Question Import (JSON / CSV)</h1>
+      <p>Upload, preview, and validate question files before writing anything to the database. All imported PYQs default to unverified (<code>is_verified_pyq = 0</code>).</p>
+    </div>
+    <div>
+      <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline">&larr; Back to Dashboard</a>
+    </div>
+  </div>
+</section>
+
+<section class="section-block">
+  <div class="container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for cat, msg in messages %}
+          <div class="feedback-box {{ 'feedback-wrong' if cat == 'error' else 'feedback-correct' }} mb-sm" role="status">{{ msg }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <div class="card-grid-2">
+      <div class="panel-card">
+        <h3>1. Download Schema-Matched Template</h3>
+        <p class="muted">Templates include only fields supported by the database schema. Store exam date/shift inside <code>exam_shift</code> and any source URL inside <code>source</code>.</p>
+        <div class="action-group mt-sm">
+          <a href="{{ url_for('admin.download_import_template', format='json') }}" class="btn btn-outline">Download JSON Template</a>
+          <a href="{{ url_for('admin.download_import_template', format='csv') }}" class="btn btn-outline">Download CSV Template</a>
+        </div>
+        <p class="muted mt-sm"><small>Supported columns: <code>{{ supported_fields | join(', ') }}</code></small></p>
+      </div>
+
+      <div class="panel-card">
+        <h3>2. Upload &amp; Preview (No DB Writes Yet)</h3>
+        <form method="POST" action="{{ url_for('admin.bulk_import') }}" enctype="multipart/form-data" class="admin-form mt-sm">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="form-field">
+            <label for="import_file">Select <code>.json</code> or <code>.csv</code> file</label>
+            <input type="file" id="import_file" name="import_file" accept=".json,.csv" required>
+          </div>
+          <button type="submit" class="btn btn-primary">Preview &amp; Validate</button>
+        </form>
+      </div>
+    </div>
+
+    {% if error %}
+    <div class="feedback-box feedback-wrong mt-lg" role="alert">
+      <strong>Validation Error:</strong> {{ error }}
+    </div>
+    {% endif %}
+
+    {% if preview %}
+    <div class="panel-card mt-lg">
+      <div class="banner-flex mb-sm">
+        <div>
+          <h3>3. Validation Preview{% if uploaded_filename %} &mdash; {{ uploaded_filename }}{% endif %}</h3>
+          <p class="muted">
+            Total rows: <strong>{{ preview.total_rows }}</strong> &bull;
+            Valid: <strong class="text-success">{{ preview.valid_count }}</strong> &bull;
+            Errors: <strong class="text-danger">{{ preview.error_count }}</strong>
+          </p>
+        </div>
+        {% if preview.can_confirm %}
+        <form method="POST" action="{{ url_for('admin.confirm_bulk_import') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="batch_id" value="{{ batch_id }}">
+          <button type="submit" class="btn btn-secondary">Confirm &amp; Import {{ preview.valid_count }} Question(s)</button>
+        </form>
+        {% endif %}
+      </div>
+
+      {% if not preview.can_confirm %}
+      <div class="feedback-box feedback-wrong mb-sm" role="alert">
+        <strong>Import Blocked:</strong> Fix all row-level errors below and re-upload before confirming. Nothing has been written to the database.
+      </div>
+      {% else %}
+      <div class="notice-banner mb-sm" role="note">
+        <strong>Ready to Confirm:</strong> No database changes have been made yet. Review every row below and click <em>Confirm &amp; Import</em> to save. All PYQs will be stored with <code>is_verified_pyq = 0</code>.
+      </div>
+      {% endif %}
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Row</th>
+              <th>Code</th>
+              <th>Category / Section</th>
+              <th>Topic</th>
+              <th>Answer</th>
+              <th>Source &amp; Status</th>
+              <th>Validation Result</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in preview.preview_rows %}
+            <tr>
+              <td><strong>#{{ row.row_num }}</strong></td>
+              <td><code>{{ row.question_code }}</code></td>
+              <td>
+                <span class="pill">{{ row.category or '—' }}</span><br>
+                <small>{{ row.section or '—' }}</small>
+              </td>
+              <td>{{ row.topic or '—' }}</td>
+              <td><strong>{{ row.correct_option or '—' }}</strong></td>
+              <td>
+                <small>{{ row.source or '—' }}</small><br>
+                <span class="pill">is_verified_pyq = {{ row.is_verified_pyq }}</span>
+              </td>
+              <td>
+                {% if row.valid %}
+                  <span class="text-success"><strong>Valid</strong></span>
+                  {% for note in row.notes %}
+                    <br><small class="muted">{{ note }}</small>
+                  {% endfor %}
+                {% else %}
+                  <span class="text-danger"><strong>Invalid</strong></span>
+                  {% for err in row.errors %}
+                    <br><small class="text-danger">{{ err }}</small>
+                  {% endfor %}
+                {% endif %}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+{% endblock %}
