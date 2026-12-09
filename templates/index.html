@@ -1,0 +1,130 @@
+{% extends "base.html" %}
+{% block title %}ExamPrep Arena — Home{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div class="container hero-grid">
+    <div class="hero-copy">
+      <span class="eyebrow">SSC CHSL Tier-I Preparation Hub</span>
+      <h1>Practice Smarter with Original Drills, PYQ Archives &amp; Timed Mocks</h1>
+      <p>
+        Build speed and accuracy across all four SSC CHSL Tier-I sections with instant explanations,
+        negative-marking simulations (+2.0 / -0.50), and automatic progress analytics.
+      </p>
+      <div class="hero-actions">
+        <a href="{{ url_for('practice.practice_page') }}" class="btn btn-primary">Start Original Practice</a>
+        <a href="{{ url_for('mock.mock_lobby') }}" class="btn btn-outline">Take a Mock Test</a>
+      </div>
+    </div>
+
+    <div class="hero-stats-card">
+      <h2>Your Arena Snapshot</h2>
+      <div class="mini-stat-grid">
+        <div class="mini-stat">
+          <span class="mini-stat-label">Questions Solved</span>
+          <strong class="mini-stat-value">{{ summary.overall.total_attempts }}</strong>
+        </div>
+        <div class="mini-stat">
+          <span class="mini-stat-label">Overall Accuracy</span>
+          <strong class="mini-stat-value">{{ summary.overall.overall_accuracy }}%</strong>
+        </div>
+        <div class="mini-stat">
+          <span class="mini-stat-label">Mocks Completed</span>
+          <strong class="mini-stat-value">{{ summary.overall.mocks_completed }}</strong>
+        </div>
+        <div class="mini-stat">
+          <span class="mini-stat-label">Best Mock Score</span>
+          <strong class="mini-stat-value">{{ summary.overall.best_mock_pct }}%</strong>
+        </div>
+      </div>
+      <a href="{{ url_for('progress.progress_page') }}" class="card-link">View detailed analytics &rarr;</a>
+    </div>
+  </div>
+</section>
+
+<section class="section-block">
+  <div class="container">
+    <div class="section-header">
+      <h2>Three Distinct Study Modes</h2>
+      <p>Every question bank is strictly separated so you always know whether you are solving original practice, PYQ concepts, or a fresh mock set.</p>
+    </div>
+
+    <div class="card-grid-3">
+      <article class="feature-card">
+        <div class="feature-badge badge-original">Original Practice &bull; {{ summary.bank_counts.original }} Qs</div>
+        <h3>Original Aptitude Practice</h3>
+        <p>Fresh SSC CHSL-style MCQs across <strong>Beginner</strong>, <strong>Intermediate</strong>, and <strong>Advanced</strong> difficulty levels with step-by-step explanations.</p>
+        <ul class="feature-list">
+          <li>Filter by Section, Difficulty &amp; Topic</li>
+          <li>Instant verification &amp; solution notes</li>
+          <li>No copyrighted bank copies</li>
+        </ul>
+        <a href="{{ url_for('practice.practice_page') }}" class="btn btn-secondary btn-block">Launch Practice</a>
+      </article>
+
+      <article class="feature-card">
+        <div class="feature-badge badge-pyq">SSC CHSL PYQs &bull; {{ summary.bank_counts.pyq }} Qs</div>
+        <h3>SSC CHSL PYQ Archive</h3>
+        <p>Independently rewritten Tier-I previous-year exam concepts organized transparently by <strong>Year (2021&ndash;2024)</strong>, <strong>Section</strong>, and <strong>Topic</strong>.</p>
+        <ul class="feature-list">
+          <li>Clear Tier-I, year &amp; provenance tags</li>
+          <li>Never mislabeled as original practice</li>
+          <li>Browse or run timed-free drills</li>
+        </ul>
+        <a href="{{ url_for('pyq.pyqs_page') }}" class="btn btn-secondary btn-block">Explore PYQs</a>
+      </article>
+
+      <article class="feature-card">
+        <div class="feature-badge badge-mock">Exam Mock Bank &bull; {{ summary.bank_counts.mock }} Qs</div>
+        <h3>Exam-Pattern Mock Tests</h3>
+        <p>Simulate the real SSC CHSL Tier-I computer-based test with countdown timer, question palette, review flags, and <strong>+2 / -0.50</strong> marking.</p>
+        <ul class="feature-list">
+          <li>Full 100-Q (60m), Quick 20-Q (12m), or Sectional 25-Q</li>
+          <li>Section-wise scorecard &amp; solution review</li>
+          <li>Auto-submits when time expires</li>
+        </ul>
+        <a href="{{ url_for('mock.mock_lobby') }}" class="btn btn-secondary btn-block">Enter Mock Lobby</a>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="section-block section-muted">
+  <div class="container">
+    <div class="section-header">
+      <h2>SSC CHSL Tier-I Exam Blueprint</h2>
+      <p>Official Tier-I Computer-Based Examination structure mirrored in ExamPrep Arena.</p>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Section</th>
+            <th>Full Mock Questions</th>
+            <th>Max Marks</th>
+            <th>Marking Scheme</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for sec in sections %}
+          <tr>
+            <td><strong>{{ sec }}</strong></td>
+            <td>25</td>
+            <td>50</td>
+            <td>+2.0 correct / -0.50 wrong</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+        <tfoot>
+          <tr>
+            <td><strong>Total (60 Minutes)</strong></td>
+            <td><strong>100 Questions</strong></td>
+            <td><strong>200 Marks</strong></td>
+            <td>Objective MCQ (4 options)</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </div>
+</section>
+{% endblock %}

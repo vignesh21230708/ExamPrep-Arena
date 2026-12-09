@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Admin Login — ExamPrep Arena{% endblock %}
+
+{% block content %}
+<section class="section-block">
+  <div class="container admin-login-wrap">
+    <div class="panel-card admin-login-card">
+      <span class="feature-badge badge-mock">Protected Admin Access</span>
+      <h1>Question Management Login</h1>
+      <p class="muted">Sign in using environment-configured administrator credentials.</p>
+
+      {% if not configured %}
+      <div class="notice-banner" role="alert">
+        <strong>Admin Access Disabled:</strong> Set <code>EXAMPREP_ADMIN_USERNAME</code> and <code>EXAMPREP_ADMIN_PASSWORD</code> (or <code>EXAMPREP_ADMIN_PASSWORD_HASH</code>) in the server environment to enable administrator login.
+      </div>
+      {% endif %}
+
+      {% if error %}
+      <div class="feedback-box feedback-wrong" role="alert">
+        <strong>Error:</strong> {{ error }}
+      </div>
+      {% endif %}
+
+      <form method="POST" action="{{ url_for('admin.login') }}" class="admin-form mt-sm">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="next" value="{{ next_url }}">
+
+        <div class="form-field">
+          <label for="username">Admin Username</label>
+          <input type="text" id="username" name="username" required autocomplete="username" {% if not configured %}disabled{% endif %}>
+        </div>
+
+        <div class="form-field">
+          <label for="password">Admin Password</label>
+          <input type="password" id="password" name="password" required autocomplete="current-password" {% if not configured %}disabled{% endif %}>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block" {% if not configured %}disabled{% endif %}>Sign In</button>
+      </form>
+    </div>
+  </div>
+</section>
+{% endblock %}

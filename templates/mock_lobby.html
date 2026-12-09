@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+{% block title %}Mock Tests — ExamPrep Arena{% endblock %}
+
+{% block content %}
+<section class="page-banner">
+  <div class="container">
+    <span class="feature-badge badge-mock">SSC CHSL Tier-I CBT Simulator</span>
+    <h1>Exam-Pattern Mock Tests</h1>
+    <p>Timed mock tests modeled on the official SSC CHSL Tier-I marking scheme: <strong>+2.0 marks</strong> for correct answers and <strong>-0.50 negative marking</strong> for wrong answers.</p>
+  </div>
+</section>
+
+<section class="section-block">
+  <div class="container">
+    <div class="section-header">
+      <h2>Mixed-Section Mock Tests (All 4 Tier-I Sections)</h2>
+      <p>Choose 10, 25, 50, or 100 questions distributed evenly across General Intelligence, General Awareness, Quantitative Aptitude, and English Language.</p>
+    </div>
+
+    <div class="card-grid-4">
+      <article class="feature-card">
+        <div class="feature-badge badge-original">10 Questions</div>
+        <h3>Quick Sprint</h3>
+        <p>{{ presets.q10.description }}</p>
+        <div class="meta-pills">
+          <span>10 Qs</span>
+          <span>6 Mins</span>
+          <span>20 Marks</span>
+        </div>
+        <form action="{{ url_for('mock.start_mock') }}" method="POST" class="mt-auto">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="test_type" value="mixed">
+          <input type="hidden" name="question_count" value="10">
+          <button type="submit" class="btn btn-primary btn-block">Start 10-Q Mock</button>
+        </form>
+      </article>
+
+      <article class="feature-card">
+        <div class="feature-badge badge-original">25 Questions</div>
+        <h3>Quarter Mock</h3>
+        <p>{{ presets.q25.description }}</p>
+        <div class="meta-pills">
+          <span>25 Qs</span>
+          <span>15 Mins</span>
+          <span>50 Marks</span>
+        </div>
+        <form action="{{ url_for('mock.start_mock') }}" method="POST" class="mt-auto">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="test_type" value="mixed">
+          <input type="hidden" name="question_count" value="25">
+          <button type="submit" class="btn btn-primary btn-block">Start 25-Q Mock</button>
+        </form>
+      </article>
+
+      <article class="feature-card">
+        <div class="feature-badge badge-mock">50 Questions</div>
+        <h3>Half-Length Mock</h3>
+        <p>{{ presets.q50.description }}</p>
+        <div class="meta-pills">
+          <span>50 Qs</span>
+          <span>30 Mins</span>
+          <span>100 Marks</span>
+        </div>
+        <form action="{{ url_for('mock.start_mock') }}" method="POST" class="mt-auto">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="test_type" value="mixed">
+          <input type="hidden" name="question_count" value="50">
+          <button type="submit" class="btn btn-primary btn-block">Start 50-Q Mock</button>
+        </form>
+      </article>
+
+      <article class="feature-card">
+        <div class="feature-badge badge-mock">100 Questions &bull; Official</div>
+        <h3>Full Tier-I Mock</h3>
+        <p>{{ presets.full.description }}</p>
+        <div class="meta-pills">
+          <span>100 Qs</span>
+          <span>60 Mins</span>
+          <span>200 Marks</span>
+        </div>
+        <form action="{{ url_for('mock.start_mock') }}" method="POST" class="mt-auto">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="test_type" value="full">
+          <input type="hidden" name="question_count" value="100">
+          <button type="submit" class="btn btn-primary btn-block">Start 100-Q Mock</button>
+        </form>
+      </article>
+    </div>
+
+    <div class="panel-card mt-lg">
+      <div class="section-header mb-sm">
+        <span class="feature-badge badge-pyq">Targeted Section Practice</span>
+        <h3 class="mt-sm">Sectional Timed Mock</h3>
+        <p>Focus on one SSC CHSL Tier-I section with either 10 questions (6 minutes) or 25 questions (15 minutes).</p>
+      </div>
+      <form action="{{ url_for('mock.start_mock') }}" method="POST" class="filter-bar filter-bar-compact">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="test_type" value="sectional">
+        <div class="filter-group">
+          <label for="section_filter">Section</label>
+          <select id="section_filter" name="section_filter" required>
+            {% for sec in sections %}
+            <option value="{{ sec }}">{{ sec }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="filter-group">
+          <label for="sectional_count">Questions &amp; Time</label>
+          <select id="sectional_count" name="question_count">
+            <option value="25" selected>25 Questions (15 Minutes)</option>
+            <option value="10">10 Questions (6 Minutes)</option>
+          </select>
+        </div>
+        <div class="filter-actions">
+          <button type="submit" class="btn btn-secondary">Start Sectional Mock</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+
+<section class="section-block section-muted">
+  <div class="container">
+    <div class="section-header">
+      <h2>Recent Mock Test Attempts</h2>
+      <p>Review your scorecards, negative marks, and detailed explanations from completed tests.</p>
+    </div>
+
+    {% if history %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Mock Test</th>
+            <th>Score</th>
+            <th>Accuracy</th>
+            <th>Correct / Wrong / Skipped</th>
+            <th>Time</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in history %}
+          <tr>
+            <td>
+              <strong>{{ item.title }}</strong><br>
+              <small class="muted">{{ item.completed_at }}</small>
+            </td>
+            <td><strong>{{ item.score }}</strong> / {{ item.max_marks }}</td>
+            <td>{{ item.accuracy }}%</td>
+            <td>
+              <span class="text-success">{{ item.correct_count }}</span> /
+              <span class="text-danger">{{ item.wrong_count }}</span> /
+              <span class="muted">{{ item.unattempted_count }}</span>
+            </td>
+            <td>{{ (item.time_taken_seconds // 60) }}m {{ (item.time_taken_seconds % 60) }}s</td>
+            <td>
+              <a href="{{ url_for('mock.mock_result', session_id=item.id) }}" class="btn btn-sm btn-outline">View Scorecard</a>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <p>No mock tests completed yet. Launch a 10, 25, 50, or 100-question mock above to begin!</p>
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

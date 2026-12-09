@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% block title %}Admin Question Bank — ExamPrep Arena{% endblock %}
+
+{% block content %}
+<section class="page-banner">
+  <div class="container banner-flex">
+    <div>
+      <span class="feature-badge badge-mock">Admin Workspace</span>
+      <h1>Question Bank Management</h1>
+      <p>Search, filter, add, edit, and delete Original Practice, SSC CHSL PYQ, and Mock Test questions.</p>
+    </div>
+    <div class="action-group">
+      <a href="{{ url_for('admin.create_question') }}" class="btn btn-primary">+ Add Question</a>
+      <form method="POST" action="{{ url_for('admin.logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-outline-danger">Logout</button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<section class="section-block">
+  <div class="container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for cat, msg in messages %}
+          <div class="feedback-box feedback-correct mb-sm" role="status">{{ msg }}</div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+
+    <form method="GET" action="{{ url_for('admin.dashboard') }}" class="filter-bar admin-filter-bar">
+      <div class="filter-group">
+        <label for="q">Search Text / Topic / Code</label>
+        <input type="text" id="q" name="q" value="{{ filters.q }}" placeholder="e.g. Prime, PYQ-2024...">
+      </div>
+
+      <div class="filter-group">
+        <label for="category">Category</label>
+        <select id="category" name="category">
+          <option value="">All Categories</option>
+          {% for cat in categories %}
+          <option value="{{ cat }}" {% if filters.category == cat %}selected{% endif %}>{{ cat|upper }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="section">Section</label>
+        <select id="section" name="section">
+          <option value="">All Sections</option>
+          {% for sec in sections %}
+          <option value="{{ sec }}" {% if filters.section == sec %}selected{% endif %}>{{ sec }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="difficulty">Difficulty</label>
+        <select id="difficulty" name="difficulty">
+          <option value="">All Levels</option>
+          {% for diff in difficulties %}
+          <option value="{{ diff }}" {% if filters.difficulty == diff %}selected{% endif %}>{{ diff }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="year">PYQ Year</label>
+        <select id="year" name="year">
+          <option value="">Any Year</option>
+          {% for yr in years %}
+          <option value="{{ yr }}" {% if filters.year == (yr|string) %}selected{% endif %}>{{ yr }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="filter-actions">
+        <button type="submit" class="btn btn-primary">Filter</button>
+      </div>
+    </form>
+
+    <p class="muted mb-sm">Showing <strong>{{ questions|length }}</strong> matching question(s).</p>
+
+    {% if questions %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Code &amp; Category</th>
+            <th>Section / Topic</th>
+            <th>Question</th>
+            <th>Answer</th>
+            <th>Source / PYQ Meta</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for q in questions %}
+          <tr>
+            <td>
+              <strong>{{ q.question_code }}</strong><br>
+              <span class="pill">{{ q.category|upper }}</span>
+              <span class="pill">{{ q.difficulty }}</span>
+            </td>
+            <td>
+              <strong>{{ q.section }}</strong><br>
+              <small class="muted">{{ q.topic }}</small>
+            </td>
+            <td class="admin-question-cell">{{ q.question_text[:130] }}{% if q.question_text|length > 130 %}&hellip;{% endif %}</td>
+            <td><strong>{{ q.correct_option }}</strong></td>
+            <td>
+              <small>{{ q.source }}</small>
+              {% if q.category == 'pyq' %}
+                <br><span class="pill">{{ q.exam_year }} &bull; {{ q.exam_tier }} &bull; {{ 'Verified PYQ' if q.is_verified_pyq else 'Rewritten' }}</span>
+              {% endif %}
+            </td>
+            <td>
+              <div class="action-group">
+                <a href="{{ url_for('admin.edit_question', question_id=q.id) }}" class="btn btn-sm btn-outline">Edit</a>
+                <form method="POST" action="{{ url_for('admin.delete_question', question_id=q.id) }}" class="delete-question-form">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+      <p>No questions match the current filters.</p>
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Original Practice — ExamPrep Arena{% endblock %}
+
+{% block content %}
+<section class="page-banner">
+  <div class="container">
+    <span class="feature-badge badge-original">Original Practice Bank &bull; {{ meta.total }} Questions</span>
+    <h1>Original Aptitude Practice</h1>
+    <p>Original SSC CHSL Tier-I style questions organized by section, difficulty level, and topic. Every answer is saved to your progress tracker.</p>
+  </div>
+</section>
+
+<section class="section-block">
+  <div class="container">
+    <form class="filter-bar" id="quizFilterForm">
+      <div class="filter-group">
+        <label for="filterSection">Section</label>
+        <select id="filterSection" name="section">
+          <option value="">All Sections</option>
+          {% for sec in meta.sections %}
+          <option value="{{ sec }}">{{ sec }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="filterDifficulty">Difficulty</label>
+        <select id="filterDifficulty" name="difficulty">
+          <option value="">All Levels</option>
+          {% for diff in meta.difficulties %}
+          <option value="{{ diff }}">{{ diff }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="filterTopic">Topic</label>
+        <select id="filterTopic" name="topic">
+          <option value="">All Topics</option>
+          {% for topic in meta.topics %}
+          <option value="{{ topic }}">{{ topic }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label for="filterOrder">Order</label>
+        <select id="filterOrder" name="randomize">
+          <option value="1" selected>Shuffled</option>
+          <option value="0">Sequential</option>
+        </select>
+      </div>
+
+      <div class="filter-actions">
+        <button type="submit" class="btn btn-primary">Load Questions</button>
+      </div>
+    </form>
+
+    <div
+      id="quizApp"
+      class="quiz-shell"
+      data-mode="original"
+      data-fetch-url="{{ url_for('practice.get_practice_questions') }}"
+      data-check-url="{{ url_for('practice.check_practice_answer') }}"
+    >
+      <div class="quiz-status-bar">
+        <span id="quizCounter">Loading questions...</span>
+        <span id="quizSessionScore" class="score-pill">Session: 0 / 0</span>
+      </div>
+
+      <div id="quizPalette" class="quiz-strip" aria-label="Question navigator"></div>
+
+      <div id="quizCard" class="question-card">
+        <p class="muted">Loading practice set...</p>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script id="topicsBySectionData" type="application/json">{{ meta.topics_by_section | tojson }}</script>
+<script src="{{ url_for('static', filename='js/practice.js') }}"></script>
+{% endblock %}

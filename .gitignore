@@ -1,0 +1,30 @@
+# Secrets & environment files
+.env
+.env.*
+*.pem
+*.key
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Local SQLite database files (preserve deployment DB on persistent volume)
+database/*.db
+database/*.db-wal
+database/*.db-shm
+*.sqlite
+*.sqlite3
+
+# OS / Editor artifacts
+.DS_Store
+Thumbs.db

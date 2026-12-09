@@ -1,0 +1,150 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit Question' if mode == 'edit' else 'Add Question' }} — ExamPrep Arena Admin{% endblock %}
+
+{% block content %}
+<section class="page-banner">
+  <div class="container banner-flex">
+    <div>
+      <span class="feature-badge badge-mock">Admin Editor</span>
+      <h1>{{ 'Edit Question' if mode == 'edit' else 'Add New Question' }}</h1>
+      <p>Validate section, topic, difficulty, source, answer key, explanation, and optional verified PYQ metadata.</p>
+    </div>
+    <div>
+      <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline">&larr; Back to Dashboard</a>
+    </div>
+  </div>
+</section>
+
+<section class="section-block">
+  <div class="container">
+    <div class="panel-card">
+      {% if error %}
+      <div class="feedback-box feedback-wrong mb-sm" role="alert">
+        <strong>Validation Error:</strong> {{ error }}
+      </div>
+      {% endif %}
+
+      <form method="POST" action="{{ url_for('admin.edit_question', question_id=question.id) if mode == 'edit' else url_for('admin.create_question') }}" class="admin-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="card-grid-3">
+          <div class="form-field">
+            <label for="category">Category *</label>
+            <select id="category" name="category" required>
+              {% for cat in categories %}
+              <option value="{{ cat }}" {% if question.get('category', 'original') == cat %}selected{% endif %}>{{ cat }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="form-field">
+            <label for="section">Section *</label>
+            <select id="section" name="section" required>
+              {% for sec in sections %}
+              <option value="{{ sec }}" {% if question.get('section') == sec %}selected{% endif %}>{{ sec }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="form-field">
+            <label for="difficulty">Difficulty *</label>
+            <select id="difficulty" name="difficulty" required>
+              {% for diff in difficulties %}
+              <option value="{{ diff }}" {% if question.get('difficulty', 'Beginner') == diff %}selected{% endif %}>{{ diff }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div class="card-grid-3">
+          <div class="form-field">
+            <label for="topic">Topic *</label>
+            <input type="text" id="topic" name="topic" required value="{{ question.get('topic', '') }}" placeholder="e.g. Prime Numbers">
+          </div>
+
+          <div class="form-field">
+            <label for="question_code">Question Code (optional)</label>
+            <input type="text" id="question_code" name="question_code" value="{{ question.get('question_code', '') }}" placeholder="Auto-generated if blank">
+          </div>
+
+          <div class="form-field">
+            <label for="source">Question Source *</label>
+            <input type="text" id="source" name="source" required value="{{ question.get('source', 'ExamPrep Arena Original Editorial Bank') }}">
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="question_text">Question Text *</label>
+          <textarea id="question_text" name="question_text" rows="3" required>{{ question.get('question_text', '') }}</textarea>
+        </div>
+
+        <div class="card-grid-2">
+          <div class="form-field">
+            <label for="option_a">Option A *</label>
+            <input type="text" id="option_a" name="option_a" required value="{{ question.get('option_a', '') }}">
+          </div>
+          <div class="form-field">
+            <label for="option_b">Option B *</label>
+            <input type="text" id="option_b" name="option_b" required value="{{ question.get('option_b', '') }}">
+          </div>
+          <div class="form-field">
+            <label for="option_c">Option C *</label>
+            <input type="text" id="option_c" name="option_c" required value="{{ question.get('option_c', '') }}">
+          </div>
+          <div class="form-field">
+            <label for="option_d">Option D *</label>
+            <input type="text" id="option_d" name="option_d" required value="{{ question.get('option_d', '') }}">
+          </div>
+        </div>
+
+        <div class="card-grid-2">
+          <div class="form-field">
+            <label for="correct_option">Correct Answer *</label>
+            <select id="correct_option" name="correct_option" required>
+              {% for opt in ['A', 'B', 'C', 'D'] %}
+              <option value="{{ opt }}" {% if question.get('correct_option') == opt %}selected{% endif %}>Option {{ opt }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="explanation">Detailed Explanation *</label>
+          <textarea id="explanation" name="explanation" rows="3" required>{{ question.get('explanation', '') }}</textarea>
+        </div>
+
+        <div id="pyqMetadataBox" class="panel-card panel-subtle">
+          <h3>Previous-Year Exam Metadata (PYQ Category Only)</h3>
+          <div class="card-grid-3">
+            <div class="form-field">
+              <label for="exam_year">Exam Year</label>
+              <input type="number" id="exam_year" name="exam_year" min="1995" max="2035" value="{{ question.get('exam_year', '') }}" placeholder="e.g. 2024">
+            </div>
+            <div class="form-field">
+              <label for="exam_tier">Exam Tier</label>
+              <input type="text" id="exam_tier" name="exam_tier" value="{{ question.get('exam_tier', 'Tier-I') }}" placeholder="Tier-I">
+            </div>
+            <div class="form-field">
+              <label for="exam_shift">Shift / Archive Status</label>
+              <input type="text" id="exam_shift" name="exam_shift" value="{{ question.get('exam_shift', '') }}" placeholder="e.g. Shift 1 (1 July 2024) or Archive Reference">
+            </div>
+          </div>
+          <label class="checkbox-label">
+            <input type="checkbox" id="is_verified_pyq" name="is_verified_pyq" value="1" {% if question.get('is_verified_pyq') %}checked{% endif %}>
+            Mark as Verified Actual Previous-Year Question (only check when original exam source &amp; shift are confirmed)
+          </label>
+        </div>
+
+        <div class="action-group mt-sm">
+          <button type="submit" class="btn btn-primary">{{ 'Save Changes' if mode == 'edit' else 'Create Question' }}</button>
+          <a href="{{ url_for('admin.dashboard') }}" class="btn btn-outline">Cancel</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+{% endblock %}

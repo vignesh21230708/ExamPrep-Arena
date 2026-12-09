@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}Mock Result — ExamPrep Arena{% endblock %}
+
+{% block content %}
+<section class="page-banner">
+  <div class="container">
+    <span class="feature-badge badge-mock">Mock Test Scorecard</span>
+    <h1>{{ session_data.title }}</h1>
+    <p>Completed on {{ session_data.completed_at }} &bull; Marking: +{{ session_data.marks_correct }} / -{{ session_data.marks_negative }}</p>
+  </div>
+</section>
+
+<section class="section-block">
+  <div class="container">
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <span class="kpi-label">Net Score</span>
+        <strong class="kpi-value">{{ session_data.score }} <small>/ {{ session_data.max_marks }}</small></strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Accuracy</span>
+        <strong class="kpi-value">{{ session_data.accuracy }}%</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Correct / Wrong / Skipped</span>
+        <strong class="kpi-value">
+          <span class="text-success">{{ session_data.correct_count }}</span> /
+          <span class="text-danger">{{ session_data.wrong_count }}</span> /
+          <span class="muted">{{ session_data.unattempted_count }}</span>
+        </strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Time Taken</span>
+        <strong class="kpi-value">{{ (session_data.time_taken_seconds // 60) }}m {{ (session_data.time_taken_seconds % 60) }}s</strong>
+      </div>
+    </div>
+
+    <div class="section-header mt-lg">
+      <h2>Section-Wise Performance</h2>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Section</th>
+            <th>Questions</th>
+            <th>Correct</th>
+            <th>Wrong</th>
+            <th>Skipped</th>
+            <th>Accuracy</th>
+            <th>Marks</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for sec in section_breakdown %}
+          <tr>
+            <td><strong>{{ sec.section }}</strong></td>
+            <td>{{ sec.total }}</td>
+            <td class="text-success">{{ sec.correct }}</td>
+            <td class="text-danger">{{ sec.wrong }}</td>
+            <td class="muted">{{ sec.unattempted }}</td>
+            <td>{{ sec.accuracy }}%</td>
+            <td><strong>{{ sec.score }}</strong> / {{ sec.max_marks }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="result-actions">
+      <a href="{{ url_for('mock.mock_lobby') }}" class="btn btn-primary">Take Another Mock</a>
+      <a href="{{ url_for('progress.progress_page') }}" class="btn btn-outline">Open Progress Dashboard</a>
+    </div>
+
+    <div class="section-header mt-lg">
+      <h2>Detailed Question &amp; Solution Review</h2>
+      <p>Inspect your selected choices, negative marks, and step-by-step explanations.</p>
+    </div>
+
+    <div class="review-list">
+      {% for q in session_data.questions %}
+      <article class="review-card {% if q.selected_option is none %}review-skipped{% elif q.is_correct %}review-correct{% else %}review-wrong{% endif %}">
+        <div class="review-meta">
+          <span class="pill">Q{{ q.question_order }} &bull; {{ q.section }}</span>
+          <span class="pill">{{ q.topic }}</span>
+          <span class="pill">
+            {% if q.selected_option is none %}
+              Unattempted (0.0)
+            {% elif q.is_correct %}
+              Correct (+{{ q.marks_awarded }})
+            {% else %}
+              Wrong ({{ q.marks_awarded }})
+            {% endif %}
+          </span>
+        </div>
+        <h3>{{ q.question_text }}</h3>
+        <div class="review-options">
+          {% for opt_key in ['A', 'B', 'C', 'D'] %}
+          {% set opt_text = q.options[opt_key] %}
+          <div class="review-opt
+            {% if opt_key == q.correct_option %} opt-right{% endif %}
+            {% if q.selected_option == opt_key and opt_key != q.correct_option %} opt-wrong{% endif %}
+          ">
+            <strong>{{ opt_key }}.</strong> {{ opt_text }}
+            {% if opt_key == q.correct_option %}<span class="opt-tag">Correct Answer</span>{% endif %}
+            {% if q.selected_option == opt_key %}<span class="opt-tag">Your Choice</span>{% endif %}
+          </div>
+          {% endfor %}
+        </div>
+        <div class="explanation-box">
+          <strong>Explanation:</strong> {{ q.explanation }}
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

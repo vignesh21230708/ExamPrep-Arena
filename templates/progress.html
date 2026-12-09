@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+{% block title %}Student Progress — ExamPrep Arena{% endblock %}
+
+{% block content %}
+<section class="page-banner">
+  <div class="container banner-flex">
+    <div>
+      <span class="feature-badge badge-original">Analytics &amp; Mastery Tracker</span>
+      <h1>Student Progress Dashboard</h1>
+      <p>Track accuracy across Original Practice, SSC CHSL PYQs, and Timed Mock Tests.</p>
+    </div>
+    <div>
+      <button type="button" id="resetProgressBtn" class="btn btn-outline-danger" data-reset-url="{{ url_for('progress.reset_progress_api') }}">
+        Reset Progress
+      </button>
+    </div>
+  </div>
+</section>
+
+<section class="section-block">
+  <div class="container">
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <span class="kpi-label">Total Questions Attempted</span>
+        <strong class="kpi-value">{{ summary.overall.total_attempts }}</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Overall Accuracy</span>
+        <strong class="kpi-value">{{ summary.overall.overall_accuracy }}%</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Mock Tests Completed</span>
+        <strong class="kpi-value">{{ summary.overall.mocks_completed }}</strong>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-label">Best / Avg Mock Score</span>
+        <strong class="kpi-value">{{ summary.overall.best_mock_pct }}% <small>/ {{ summary.overall.avg_mock_pct }}%</small></strong>
+      </div>
+    </div>
+
+    <div class="charts-grid mt-lg">
+      <div class="chart-card">
+        <div class="chart-header">
+          <h3>Section-Wise Accuracy (%)</h3>
+          <span class="muted">Across all solved questions</span>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="sectionAccuracyChart" height="240"></canvas>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-header">
+          <h3>Mock Test Score Trend (%)</h3>
+          <span class="muted">Percentage of maximum marks over time</span>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="mockTrendChart" height="240"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="card-grid-2 mt-lg">
+      <div class="panel-card">
+        <h3>Practice Mode Breakdown</h3>
+        <div class="stat-bars">
+          {% for m in summary.mode_stats %}
+          <div class="stat-bar-row">
+            <div class="stat-bar-head">
+              <strong>{{ m.label }}</strong>
+              <span>{{ m.correct }}/{{ m.attempts }} ({{ m.accuracy }}%)</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" data-width="{{ m.accuracy }}"></div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="panel-card">
+        <h3>Difficulty Mastery</h3>
+        <div class="stat-bars">
+          {% for d in summary.difficulty_stats %}
+          <div class="stat-bar-row">
+            <div class="stat-bar-head">
+              <strong>{{ d.difficulty }}</strong>
+              <span>{{ d.correct }}/{{ d.attempts }} ({{ d.accuracy }}%)</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill progress-fill-alt" data-width="{{ d.accuracy }}"></div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <div class="card-grid-2 mt-lg">
+      <div class="panel-card">
+        <h3>Topics to Strengthen</h3>
+        {% if summary.weak_topics %}
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Topic</th>
+                <th>Section</th>
+                <th>Accuracy</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for wt in summary.weak_topics %}
+              <tr>
+                <td><strong>{{ wt.topic }}</strong></td>
+                <td>{{ wt.section }}</td>
+                <td>{{ wt.accuracy }}% ({{ wt.correct }}/{{ wt.attempts }})</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <p class="muted">Solve some questions in Practice, PYQs, or Mock Tests to unlock topic-level focus insights.</p>
+        {% endif %}
+      </div>
+
+      <div class="panel-card">
+        <h3>Recent Activity</h3>
+        {% if summary.recent_attempts %}
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Mode</th>
+                <th>Topic</th>
+                <th>Result</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for act in summary.recent_attempts %}
+              <tr>
+                <td><span class="pill">{{ act.mode|upper }}</span></td>
+                <td>
+                  <strong>{{ act.topic }}</strong><br>
+                  <small class="muted">{{ act.section }}</small>
+                </td>
+                <td>
+                  {% if act.is_correct %}
+                  <span class="text-success"><strong>Correct</strong> ({{ act.selected_option }})</span>
+                  {% else %}
+                  <span class="text-danger"><strong>Wrong</strong> ({{ act.selected_option }})</span>
+                  {% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <p class="muted">No attempts recorded yet.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script id="progressSummaryData" type="application/json">{{ summary | tojson }}</script>
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+{% endblock %}

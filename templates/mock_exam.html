@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}{{ session_data.title }} — ExamPrep Arena{% endblock %}
+
+{% block content %}
+<section
+  class="exam-wrapper"
+  id="mockExamApp"
+  data-session-id="{{ session_data.id }}"
+  data-duration-seconds="{{ session_data.duration_minutes * 60 }}"
+  data-save-url="{{ url_for('mock.save_mock_draft', session_id=session_data.id) }}"
+  data-submit-url="{{ url_for('mock.submit_mock', session_id=session_data.id) }}"
+>
+  <div class="exam-topbar">
+    <div class="container exam-topbar-inner">
+      <div>
+        <strong class="exam-title">{{ session_data.title }}</strong>
+        <span class="exam-marking">Marking: +{{ session_data.marks_correct }} / -{{ session_data.marks_negative }}</span>
+      </div>
+      <div class="exam-controls-top">
+        <div class="timer-box" id="examTimer" aria-live="polite">
+          {{ "%02d"|format(session_data.duration_minutes) }}:00
+        </div>
+        <button type="button" id="submitExamBtn" class="btn btn-danger">Submit Test</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="container exam-layout">
+    <div class="exam-main">
+      <div class="section-tabs" id="examSectionTabs" role="tablist"></div>
+
+      <div class="question-card" id="examQuestionCard">
+        <p class="muted">Loading mock exam...</p>
+      </div>
+    </div>
+
+    <aside class="exam-sidebar">
+      <div class="palette-card">
+        <h3>Question Palette</h3>
+        <div class="palette-legend">
+          <span><i class="dot dot-answered"></i> Answered</span>
+          <span><i class="dot dot-review"></i> Marked</span>
+          <span><i class="dot dot-visited"></i> Skipped</span>
+          <span><i class="dot dot-unvisited"></i> Not Visited</span>
+        </div>
+        <div id="examPaletteGrid" class="palette-grid"></div>
+        <div id="examSummaryCounts" class="palette-summary"></div>
+      </div>
+    </aside>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script id="mockSessionData" type="application/json">{{ session_data.questions | tojson }}</script>
+<script src="{{ url_for('static', filename='js/mock_exam.js') }}"></script>
+{% endblock %}
