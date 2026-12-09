@@ -9,6 +9,8 @@ from typing import Callable
 from flask import current_app, jsonify, redirect, request, session, url_for
 from werkzeug.security import check_password_hash
 
+from database.db import get_db, is_admin_session_active
+
 
 CSRF_SESSION_KEY = "_csrf_token"
 PROTECTED_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
@@ -53,6 +55,13 @@ def generate_csrf_token() -> str:
     if not token:
         token = secrets.token_urlsafe(32)
         session[CSRF_SESSION_KEY] = token
+    return token
+
+
+def rotate_csrf_token() -> str:
+    """Rotate the session CSRF token (e.g., on authentication state change)."""
+    token = secrets.token_urlsafe(32)
+    session[CSRF_SESSION_KEY] = token
     return token
 
 
@@ -126,16 +135,19 @@ def verify_admin_credentials(username: str, password: str) -> bool:
 
 
 def is_admin_authenticated() -> bool:
-    """Check whether the current session belongs to an authenticated admin."""
+    """Check whether the current session holds a valid, active server-side admin session."""
     if not is_admin_configured():
         return False
-    return bool(
-        session.get("admin_authenticated") is True
-        and hmac.compare_digest(
-            str(session.get("admin_username", "")),
-            str(current_app.config.get("ADMIN_USERNAME", "")),
-        )
-    )
+    if session.get("admin_authenticated") is not True:
+        return False
+
+    expected_user = str(current_app.config.get("ADMIN_USERNAME", ""))
+    session_user = str(session.get("admin_username", ""))
+    if not hmac.compare_digest(session_user, expected_user):
+        return False
+
+    token = session.get("admin_session_token")
+    return is_admin_session_active(get_db(), token, expected_user)
 
 
 def admin_required(view: Callable) -> Callable:
@@ -144,7 +156,7 @@ def admin_required(view: Callable) -> Callable:
     @wraps(view)
     def wrapped(*args, **kwargs):
         if not is_admin_authenticated():
-            if request.path.startswith("/api/"):
+            if request.path.startswith("/api/") or request.path.startswith("/admin/api/"):
                 return jsonify({"error": "Admin authentication required."}), 401
             return redirect(url_for("admin.login", next=request.path))
         return view(*args, **kwargs)

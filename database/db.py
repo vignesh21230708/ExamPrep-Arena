@@ -1,6 +1,8 @@
 """SQLite database management, schema initialization, and query helpers."""
 
+import hmac
 import os
+import secrets
 import sqlite3
 import uuid
 from datetime import datetime, timezone
@@ -45,6 +47,14 @@ CREATE INDEX IF NOT EXISTS idx_questions_year ON questions(exam_year);
 CREATE TABLE IF NOT EXISTS app_meta (
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS admin_sessions (
+    token TEXT PRIMARY KEY,
+    username TEXT NOT NULL,
+    is_active INTEGER NOT NULL DEFAULT 1 CHECK(is_active IN (0, 1)),
+    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    revoked_at TEXT
 );
 
 CREATE TABLE IF NOT EXISTS question_attempts (
@@ -1013,4 +1023,47 @@ def delete_question_record(conn: sqlite3.Connection, question_id: int) -> bool:
     cur = conn.execute("DELETE FROM questions WHERE id = ?", (question_id,))
     conn.commit()
     return cur.rowcount > 0
+
+
+def create_admin_session(conn: sqlite3.Connection, username: str) -> str:
+    """Create and persist a new active server-side admin session token."""
+    token = secrets.token_urlsafe(32)
+    conn.execute(
+        """
+        INSERT INTO admin_sessions (token, username, is_active)
+        VALUES (?, ?, 1)
+        """,
+        (token, username.strip()),
+    )
+    conn.commit()
+    return token
+
+
+def is_admin_session_active(conn: sqlite3.Connection, token: Optional[str], username: str) -> bool:
+    """Return True if the given admin session token exists, is active, and matches username."""
+    if not token or not isinstance(token, str):
+        return False
+    row = conn.execute(
+        "SELECT username, is_active FROM admin_sessions WHERE token = ?",
+        (token,),
+    ).fetchone()
+    if not row or row["is_active"] != 1:
+        return False
+    return hmac.compare_digest(str(row["username"]), str(username).strip())
+
+
+def revoke_admin_session(conn: sqlite3.Connection, token: Optional[str]) -> None:
+    """Invalidate a server-side admin session token."""
+    if not token or not isinstance(token, str):
+        return
+    conn.execute(
+        """
+        UPDATE admin_sessions
+        SET is_active = 0,
+            revoked_at = CURRENT_TIMESTAMP
+        WHERE token = ?
+        """,
+        (token,),
+    )
+    conn.commit()
 

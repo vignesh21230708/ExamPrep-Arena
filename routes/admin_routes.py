@@ -3,14 +3,16 @@
 import sqlite3
 from urllib.parse import urlparse
 
-from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for
+from flask import Blueprint, abort, flash, jsonify, redirect, render_template, request, session, url_for
 
 from config import CATEGORIES, DIFFICULTIES, SECTIONS
 from database.db import (
+    create_admin_session,
     create_question_record,
     delete_question_record,
     get_db,
     get_question_by_id,
+    revoke_admin_session,
     search_questions_admin,
     update_question_record,
 )
@@ -20,11 +22,21 @@ from utils.security import (
     get_rate_limiter,
     is_admin_authenticated,
     is_admin_configured,
+    rotate_csrf_token,
     verify_admin_credentials,
 )
 
 
 admin_bp = Blueprint("admin", __name__, url_prefix="/admin")
+
+
+@admin_bp.after_request
+def add_admin_no_cache_headers(response):
+    """Prevent browser caching of sensitive admin pages and session checks."""
+    response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    response.headers["Pragma"] = "no-cache"
+    response.headers["Expires"] = "0"
+    return response
 
 
 def _safe_next_url(target: str) -> str:
@@ -44,38 +56,62 @@ def login():
 
     configured = is_admin_configured()
     error = None
+    logged_out = request.args.get("logged_out") == "1"
     next_url = request.args.get("next") or request.form.get("next") or ""
 
     if request.method == "POST":
         if not configured:
             error = "Admin credentials are not configured in environment variables."
-            return render_template("admin_login.html", configured=configured, error=error, next_url=next_url), 503
+            return render_template(
+                "admin_login.html", configured=configured, error=error, next_url=next_url, logged_out=False
+            ), 503
 
         limiter = get_rate_limiter()
         if not limiter.allow(client_rate_key("admin_login"), max_requests=10, window_seconds=300):
             error = "Too many login attempts. Please wait a few minutes before retrying."
-            return render_template("admin_login.html", configured=configured, error=error, next_url=next_url), 429
+            return render_template(
+                "admin_login.html", configured=configured, error=error, next_url=next_url, logged_out=False
+            ), 429
 
         username = request.form.get("username", "")
         password = request.form.get("password", "")
         if verify_admin_credentials(username, password):
+            clean_user = username.strip()
+            session_token = create_admin_session(get_db(), clean_user)
             session["admin_authenticated"] = True
-            session["admin_username"] = username.strip()
+            session["admin_username"] = clean_user
+            session["admin_session_token"] = session_token
+            rotate_csrf_token()
             return redirect(_safe_next_url(next_url))
 
         error = "Invalid administrator username or password."
-        return render_template("admin_login.html", configured=configured, error=error, next_url=next_url), 401
+        return render_template(
+            "admin_login.html", configured=configured, error=error, next_url=next_url, logged_out=False
+        ), 401
 
-    return render_template("admin_login.html", configured=configured, error=error, next_url=next_url)
+    return render_template(
+        "admin_login.html", configured=configured, error=error, next_url=next_url, logged_out=logged_out
+    )
 
 
 @admin_bp.route("/logout", methods=["POST"])
 @admin_required
 def logout():
-    """Log out the current administrator session."""
+    """Invalidate the current admin session on the server and redirect to login."""
+    revoke_admin_session(get_db(), session.get("admin_session_token"))
     session.pop("admin_authenticated", None)
     session.pop("admin_username", None)
-    return redirect(url_for("admin.login"))
+    session.pop("admin_session_token", None)
+    rotate_csrf_token()
+    return redirect(url_for("admin.login", logged_out=1))
+
+
+@admin_bp.route("/api/session")
+def session_status():
+    """Verify active admin session status for multi-tab and bfcache checks."""
+    if not is_admin_authenticated():
+        return jsonify({"authenticated": False}), 401
+    return jsonify({"authenticated": True}), 200
 
 
 @admin_bp.route("/")

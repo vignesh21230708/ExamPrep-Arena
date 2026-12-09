@@ -2,12 +2,18 @@
 {% block title %}Admin Login — ExamPrep Arena{% endblock %}
 
 {% block content %}
-<section class="section-block">
+<section class="section-block" id="adminLoginPage" data-admin-login="1" data-logged-out="{{ '1' if logged_out else '0' }}">
   <div class="container admin-login-wrap">
     <div class="panel-card admin-login-card">
       <span class="feature-badge badge-mock">Protected Admin Access</span>
       <h1>Question Management Login</h1>
       <p class="muted">Sign in using environment-configured administrator credentials.</p>
+
+      {% if logged_out %}
+      <div class="feedback-box feedback-correct" role="status">
+        You have been signed out across all admin tabs.
+      </div>
+      {% endif %}
 
       {% if not configured %}
       <div class="notice-banner" role="alert">
@@ -40,4 +46,8 @@
     </div>
   </div>
 </section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/admin.js') }}"></script>
 {% endblock %}

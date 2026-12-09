@@ -2,7 +2,13 @@
 {% block title %}{{ 'Edit Question' if mode == 'edit' else 'Add Question' }} — ExamPrep Arena Admin{% endblock %}
 
 {% block content %}
-<section class="page-banner">
+<section
+  class="page-banner"
+  id="adminProtectedRoot"
+  data-admin-protected="1"
+  data-login-url="{{ url_for('admin.login') }}"
+  data-session-check-url="{{ url_for('admin.session_status') }}"
+>
   <div class="container banner-flex">
     <div>
       <span class="feature-badge badge-mock">Admin Editor</span>
